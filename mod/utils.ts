@@ -1,49 +1,33 @@
 import type { TreePaths } from "./types.ts";
 
-export function pathsStructureITER(map: TreePaths, addToStructurePLOT: (txt: string) => void, level: number = 0): void {
-  if (map.size !== 0) {
-    for (const [key, val] of map) {
-      // Dodajemy nazwę folderu, uwzględniając wcięcie tylko jeśli folder ma podfoldery
-      addToStructurePLOT(
-        level === 0
-          ? `${key}/\n`
-          : textDIR(`${key}/\n`, level - 1, val.dirs.size > 0),
-      );
+export function pathsStructureITER(
+  map: TreePaths,
+  addToStructurePLOT: (txt: string) => void,
+  level: number = 0,
+): void {
+  function drawChildren(dirs: TreePaths, files: string[], prefix: string) {
+    // Katalogi i pliki tworzą jedną listę rodzeństwa.
+    let remaining = dirs.size + files.length;
+    for (const [name, child] of dirs) {
+      const last = --remaining === 0;
+      const connector = last ? "└── " : "├── ";
+      addToStructurePLOT(`${prefix}│   \n${prefix}${connector}${name}/\n`);
+      drawChildren(child.dirs, child.file, prefix + (last ? "    " : "│   "));
+    }
 
-      // Rekurencyjne wywołanie dla podfolderów
-      if (val.dirs.size > 0) {
-        pathsStructureITER(val.dirs, addToStructurePLOT, level + 1);
-      }
-
-      // Dodajemy listę plików
-      addToStructurePLOT(textFILES(val.file, level, val.dirs.size > 0));
+    for (const file of files) {
+      const connector = --remaining === 0 ? "└── " : "├── ";
+      addToStructurePLOT(`${prefix}${connector}${file}\n`);
     }
   }
-}
 
-function textForRow(name: string, level: number, hasChildOrSibling: boolean, { forceExtraIndent = false, extraIndentIfChild = false }: { forceExtraIndent?: boolean; extraIndentIfChild?: boolean; } = {}): string {
-  const baseIndent = "│   ".repeat(Math.max(level > 1 ? level - 1 : level, 0));
-  const extraIndent = level > 1 && forceExtraIndent
-    ? extraIndentIfChild ? "│   " : "    "
-    : "";
+  if (level > 0) {
+    drawChildren(map, [], "│   ".repeat(level - 1));
+    return;
+  }
 
-  const connector = level === 0 ? "├── " : hasChildOrSibling ? "├── " : "└── ";
-
-  return `${baseIndent}${extraIndent}${connector}${name}`;
-}
-
-function textDIR(nameDIR: string, level: number, hasCHILD: boolean): string {
-  const newlineAbove = `${"│   ".repeat(level + 1)}\n`;
-  const line = textForRow(nameDIR, level, hasCHILD);
-  return newlineAbove + line;
-}
-
-function textFILES(filesLIST: string[], fileLEVEL: number, hasCHILD: boolean): string {
-  return filesLIST.map((file, i) => {
-    const isLast = i === filesLIST.length - 1;
-    return textForRow(file, fileLEVEL, !isLast, {
-      forceExtraIndent: true,
-      extraIndentIfChild: hasCHILD,
-    }) + "\n";
-  }).join("");
+  for (const [name, root] of map) {
+    addToStructurePLOT(`${name}/\n`);
+    drawChildren(root.dirs, root.file, "");
+  }
 }
