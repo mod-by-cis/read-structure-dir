@@ -139,6 +139,6 @@ export class StructurePaths {
   
   logPLOT(): void {
     const plot = this.PLOT;
-    console.log(plot);
+    console.log(plot.replace(/\n$/, ""));
   }
 }
